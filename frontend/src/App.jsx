@@ -1,23 +1,1018 @@
+import { useState } from "react";
+import "./App.css";
+
 function App() {
+  const [page, setPage] = useState("login");
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [message, setMessage] = useState("");
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [user, setUser] = useState(null);
+
+  const [education, setEducation] = useState("");
+  const [skills, setSkills] = useState("");
+  const [interests, setInterests] = useState("");
+  const [careerGoal, setCareerGoal] = useState("");
+
+  const [recommendations, setRecommendations] = useState([]);
+
+  // SKILLS GAP STATE
+  const [skillsGap, setSkillsGap] = useState(null);
+
+  // PROFILE COMPLETENESS
+  const profileFields = [
+    education,
+    skills,
+    interests,
+    careerGoal,
+  ];
+
+  const completedFields = profileFields.filter(
+    (item) => item.trim() !== ""
+  ).length;
+
+  const profileCompletion = Math.round(
+    (completedFields / profileFields.length) * 100
+  );
+
+  // REGISTER
+  const registerUser = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/register?name=${encodeURIComponent(
+          name
+        )}&email=${encodeURIComponent(email)}&password=${encodeURIComponent(
+          password
+        )}`,
+        {
+          method: "POST",
+        }
+      );
+
+      const data = await response.json();
+      setMessage(data.message);
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // LOAD PROFILE
+  const loadProfile = async (userId) => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/profile/${userId}`
+      );
+
+      const data = await response.json();
+
+      if (data.education) {
+        setEducation(data.education);
+        setSkills(data.skills);
+        setInterests(data.interests);
+        setCareerGoal(data.career_goal);
+      }
+    } catch (error) {
+      setMessage("Could not load profile!");
+    }
+  };
+
+  // LOGIN
+  const loginUser = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/login?email=${encodeURIComponent(
+          email
+        )}&password=${encodeURIComponent(password)}`,
+        {
+          method: "POST",
+        }
+      );
+
+      const data = await response.json();
+
+      if (data.user) {
+        setUser(data.user);
+        setLoggedIn(true);
+        setPage("dashboard");
+        setMessage("Login successful!");
+
+        await loadProfile(data.user.id);
+      } else {
+        setMessage(data.message);
+      }
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // CREATE PROFILE
+  const createProfile = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/create-profile?user_id=${
+          user.id
+        }&education=${encodeURIComponent(
+          education
+        )}&skills=${encodeURIComponent(
+          skills
+        )}&interests=${encodeURIComponent(
+          interests
+        )}&career_goal=${encodeURIComponent(careerGoal)}`,
+        {
+          method: "POST",
+        }
+      );
+
+      const data = await response.json();
+      setMessage(data.message);
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // UPDATE PROFILE
+  const updateProfile = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/profile/${user.id}?education=${encodeURIComponent(
+          education
+        )}&skills=${encodeURIComponent(
+          skills
+        )}&interests=${encodeURIComponent(
+          interests
+        )}&career_goal=${encodeURIComponent(careerGoal)}`,
+        {
+          method: "PUT",
+        }
+      );
+
+      const data = await response.json();
+      setMessage(data.message);
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // DELETE PROFILE
+  const deleteProfile = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/profile/${user.id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      const data = await response.json();
+
+      setMessage(data.message);
+
+      setRecommendations([]);
+      setSkillsGap(null);
+
+      setEducation("");
+      setSkills("");
+      setInterests("");
+      setCareerGoal("");
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // AI RECOMMENDATIONS
+  const getRecommendations = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/career-recommendation/${user.id}`
+      );
+
+      const data = await response.json();
+
+      if (response.ok && data.recommended_careers) {
+        setRecommendations(data.recommended_careers);
+        setMessage(
+          "Career recommendations generated successfully!"
+        );
+      } else {
+        setRecommendations([]);
+        setMessage(data.message);
+      }
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // SKILLS GAP ANALYSIS
+  const getSkillsGap = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/skills-gap/${user.id}`
+      );
+
+      const data = await response.json();
+
+      if (response.ok && data.missing_skills) {
+        setSkillsGap(data);
+        setMessage(
+          "Skills gap analysis generated successfully!"
+        );
+      } else {
+        setSkillsGap(null);
+        setMessage(data.message);
+      }
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // LOGOUT
+  const logout = () => {
+    setLoggedIn(false);
+    setUser(null);
+    setRecommendations([]);
+    setSkillsGap(null);
+    setMessage("");
+    setPage("login");
+  };
+
+  // LOGIN PAGE
+  if (!loggedIn && page === "login") {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+
+          <div className="brand-icon">🤖</div>
+
+          <h1>AI Career Assistant</h1>
+
+          <p className="auth-subtitle">
+            Discover the right career path for you.
+          </p>
+
+          <h2>Welcome Back</h2>
+
+          <input
+            type="email"
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <button
+            className="primary-button"
+            onClick={loginUser}
+          >
+            Login
+          </button>
+
+          {message && (
+            <p className="message">
+              {message}
+            </p>
+          )}
+
+          <p className="switch-text">
+            Don't have an account?
+          </p>
+
+          <button
+            className="secondary-button"
+            onClick={() => {
+              setPage("register");
+              setMessage("");
+            }}
+          >
+            Create Account
+          </button>
+
+        </div>
+      </div>
+    );
+  }
+
+  // REGISTER PAGE
+  if (!loggedIn && page === "register") {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+
+          <div className="brand-icon">🚀</div>
+
+          <h1>AI Career Assistant</h1>
+
+          <p className="auth-subtitle">
+            Start building your career journey.
+          </p>
+
+          <h2>Create Account</h2>
+
+          <input
+            type="text"
+            placeholder="Full name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+
+          <input
+            type="email"
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <button
+            className="primary-button"
+            onClick={registerUser}
+          >
+            Register
+          </button>
+
+          {message && (
+            <p className="message">
+              {message}
+            </p>
+          )}
+
+          <p className="switch-text">
+            Already have an account?
+          </p>
+
+          <button
+            className="secondary-button"
+            onClick={() => {
+              setPage("login");
+              setMessage("");
+            }}
+          >
+            Back to Login
+          </button>
+
+        </div>
+      </div>
+    );
+  }
+
+  // DASHBOARD
   return (
-    <div>
-      <header>
-        <h1>AI Career Assistant</h1>
-        <p>Your AI-powered career and internship companion</p>
-      </header>
+    <div className="dashboard-page">
 
-      <main>
-        <h2>Build Your Career With Confidence</h2>
+      {/* SIDEBAR */}
+      <aside className="sidebar">
 
-        <p>
-          Analyze your CV, discover your skills, find skill gaps,
-          explore career paths, and discover internship opportunities.
-        </p>
+        <div className="sidebar-brand">
 
-        <button>Get Started</button>
+          <div className="small-brand-icon">
+            🤖
+          </div>
+
+          <div>
+            <strong>AI Career</strong>
+            <span>Assistant</span>
+          </div>
+
+        </div>
+
+        <nav>
+
+          <button className="nav-item active">
+            🏠 Dashboard
+          </button>
+
+          <button
+            className="nav-item"
+            onClick={() =>
+              document
+                .getElementById("profile-section")
+                ?.scrollIntoView({
+                  behavior: "smooth",
+                })
+            }
+          >
+            👤 My Profile
+          </button>
+
+          <button
+            className="nav-item"
+            onClick={() =>
+              document
+                .getElementById(
+                  "recommendation-section"
+                )
+                ?.scrollIntoView({
+                  behavior: "smooth",
+                })
+            }
+          >
+            🤖 Recommendations
+          </button>
+
+          <button
+            className="nav-item"
+            onClick={() =>
+              document
+                .getElementById(
+                  "skills-gap-section"
+                )
+                ?.scrollIntoView({
+                  behavior: "smooth",
+                })
+            }
+          >
+            🎯 Skills Gap
+          </button>
+
+        </nav>
+
+        <button
+          className="logout-button"
+          onClick={logout}
+        >
+          ↪ Logout
+        </button>
+
+      </aside>
+
+      {/* MAIN CONTENT */}
+      <main className="main-content">
+
+        {/* HEADER */}
+        <header className="dashboard-header">
+
+          <div>
+
+            <p className="header-label">
+              DASHBOARD
+            </p>
+
+            <h1>
+              Welcome back, {user.name} 👋
+            </h1>
+
+            <p>
+              Let's build your career path together.
+            </p>
+
+          </div>
+
+          <div className="user-badge">
+
+            <div className="avatar">
+              {user.name
+                .charAt(0)
+                .toUpperCase()}
+            </div>
+
+            <div>
+
+              <strong>
+                {user.name}
+              </strong>
+
+              <span>
+                {user.email}
+              </span>
+
+            </div>
+
+          </div>
+
+        </header>
+
+        {/* PROFILE COMPLETENESS */}
+        <section className="section-card">
+
+          <div className="section-heading">
+
+            <div>
+
+              <span className="section-icon">
+                📊
+              </span>
+
+              <div>
+
+                <h2>
+                  Profile Completeness
+                </h2>
+
+                <p>
+                  Complete your profile to get
+                  better career recommendations.
+                </p>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div className="profile-progress">
+
+            <div className="progress-info">
+
+              <strong>
+                {profileCompletion}%
+              </strong>
+
+              <span>
+                Complete
+              </span>
+
+            </div>
+
+            <div className="progress-bar">
+
+              <div
+                className="progress-fill"
+                style={{
+                  width: `${profileCompletion}%`,
+                }}
+              ></div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        {/* PROFILE SECTION */}
+        <section
+          id="profile-section"
+          className="section-card"
+        >
+
+          <div className="section-heading">
+
+            <div>
+
+              <span className="section-icon">
+                👤
+              </span>
+
+              <div>
+
+                <h2>
+                  Career Profile
+                </h2>
+
+                <p>
+                  Tell us about your education,
+                  skills and goals.
+                </p>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div className="profile-grid">
+
+            <div className="input-group">
+
+              <label>
+                Education
+              </label>
+
+              <input
+                type="text"
+                placeholder="e.g. BS Software Engineering"
+                value={education}
+                onChange={(e) =>
+                  setEducation(e.target.value)
+                }
+              />
+
+            </div>
+
+            <div className="input-group">
+
+              <label>
+                Skills
+              </label>
+
+              <input
+                type="text"
+                placeholder="e.g. Python, HTML, CSS"
+                value={skills}
+                onChange={(e) =>
+                  setSkills(e.target.value)
+                }
+              />
+
+            </div>
+
+            <div className="input-group">
+
+              <label>
+                Interests
+              </label>
+
+              <input
+                type="text"
+                placeholder="e.g. AI, Web Development"
+                value={interests}
+                onChange={(e) =>
+                  setInterests(e.target.value)
+                }
+              />
+
+            </div>
+
+            <div className="input-group">
+
+              <label>
+                Career Goal
+              </label>
+
+              <input
+                type="text"
+                placeholder="e.g. AI Engineer"
+                value={careerGoal}
+                onChange={(e) =>
+                  setCareerGoal(e.target.value)
+                }
+              />
+
+            </div>
+
+          </div>
+
+          <div className="action-buttons">
+
+            <button
+              className="primary-button"
+              onClick={createProfile}
+            >
+              💾 Save Profile
+            </button>
+
+            <button
+              className="secondary-button"
+              onClick={updateProfile}
+            >
+              ✏️ Update
+            </button>
+
+            <button
+              className="danger-button"
+              onClick={deleteProfile}
+            >
+              🗑 Delete
+            </button>
+
+          </div>
+
+          {message && (
+            <div className="status-message">
+              ✓ {message}
+            </div>
+          )}
+
+        </section>
+
+        {/* AI SECTION */}
+        <section
+          id="recommendation-section"
+          className="ai-section"
+        >
+
+          <div className="ai-header">
+
+            <div className="ai-title">
+
+              <span className="ai-icon">
+                🤖
+              </span>
+
+              <div>
+
+                <p className="header-label">
+                  AI POWERED
+                </p>
+
+                <h2>
+                  Career Recommendations
+                </h2>
+
+                <p>
+                  Get career suggestions based
+                  on your profile.
+                </p>
+
+              </div>
+
+            </div>
+
+            {/* AI BUTTONS */}
+            <div className="ai-buttons">
+
+              <button
+                className="ai-button"
+                onClick={getRecommendations}
+              >
+                ✨ Analyze My Career
+              </button>
+
+              <button
+                className="ai-button"
+                onClick={getSkillsGap}
+              >
+                🎯 Analyze Skills Gap
+              </button>
+
+            </div>
+
+          </div>
+
+          {/* EMPTY RECOMMENDATIONS */}
+          {recommendations.length === 0 && (
+            <div className="empty-ai">
+
+              <div>🧭</div>
+
+              <h3>
+                Ready to discover your career path?
+              </h3>
+
+              <p>
+                Complete your profile and click
+                <strong>
+                  {" "}Analyze My Career{" "}
+                </strong>
+                to get personalized career
+                suggestions.
+              </p>
+
+            </div>
+          )}
+
+          {/* RECOMMENDATION RESULTS */}
+          {recommendations.length > 0 && (
+            <div className="recommendation-grid">
+
+              {recommendations.map(
+                (career, index) => (
+
+                  <div
+                    className="career-card"
+                    key={index}
+                  >
+
+                    <div className="career-number">
+                      {String(index + 1).padStart(
+                        2,
+                        "0"
+                      )}
+                    </div>
+
+                    <div className="career-card-content">
+
+                      <span>
+                        RECOMMENDED CAREER
+                      </span>
+
+                      <h3>
+                        {career.title}
+                      </h3>
+
+                      <p>
+                        {career.description}
+                      </p>
+
+                      <div className="career-detail">
+
+                        <strong>
+                          🛠️ Required Skills
+                        </strong>
+
+                        <p>
+                          {career.skills}
+                        </p>
+
+                      </div>
+
+                      <div className="career-detail">
+
+                        <strong>
+                          📚 What to Learn Next
+                        </strong>
+
+                        <p>
+                          {career.next_steps}
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                    <div className="career-arrow">
+                      →
+                    </div>
+
+                  </div>
+
+                )
+              )}
+
+            </div>
+          )}
+
+        </section>
+
+        {/* SKILLS GAP SECTION */}
+        <section
+          id="skills-gap-section"
+          className="skills-gap-section"
+        >
+
+          <div className="skills-gap-header">
+
+            <div>
+
+              <p className="header-label">
+                CAREER ANALYSIS
+              </p>
+
+              <h2>
+                🎯 Skills Gap Analysis
+              </h2>
+
+              <p>
+                Compare your current skills with
+                the skills required for your career goal.
+              </p>
+
+            </div>
+
+          </div>
+
+          {/* SKILLS GAP RESULTS */}
+          {skillsGap && (
+            <div className="skills-gap-results">
+
+              <div className="skills-gap-career">
+
+                <span>
+                  YOUR CAREER GOAL
+                </span>
+
+                <h3>
+                  {skillsGap.career_goal}
+                </h3>
+
+              </div>
+
+              <div className="skills-gap-grid">
+
+                {/* REQUIRED SKILLS */}
+                <div className="skills-box">
+
+                  <h4>
+                    📋 Required Skills
+                  </h4>
+
+                  <div className="skill-list">
+
+                    {skillsGap.required_skills.map(
+                      (skill, index) => (
+                        <span
+                          className="skill-tag"
+                          key={index}
+                        >
+                          {skill}
+                        </span>
+                      )
+                    )}
+
+                  </div>
+
+                </div>
+
+                {/* MATCHED SKILLS */}
+                <div className="skills-box">
+
+                  <h4>
+                    ✅ Your Matched Skills
+                  </h4>
+
+                  {skillsGap.matched_skills.length >
+                  0 ? (
+                    <div className="skill-list">
+
+                      {skillsGap.matched_skills.map(
+                        (skill, index) => (
+                          <span
+                            className="skill-tag matched"
+                            key={index}
+                          >
+                            ✓ {skill}
+                          </span>
+                        )
+                      )}
+
+                    </div>
+                  ) : (
+                    <p className="no-skills">
+                      No matching skills found yet.
+                    </p>
+                  )}
+
+                </div>
+
+                {/* MISSING SKILLS */}
+                <div className="skills-box missing-box">
+
+                  <h4>
+                    ⚠️ Missing Skills
+                  </h4>
+
+                  {skillsGap.missing_skills.length >
+                  0 ? (
+                    <div className="skill-list">
+
+                      {skillsGap.missing_skills.map(
+                        (skill, index) => (
+                          <span
+                            className="skill-tag missing"
+                            key={index}
+                          >
+                            + {skill}
+                          </span>
+                        )
+                      )}
+
+                    </div>
+                  ) : (
+                    <p className="no-skills">
+                      🎉 No missing skills!
+                    </p>
+                  )}
+
+                </div>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* EMPTY SKILLS GAP */}
+          {!skillsGap && (
+            <div className="skills-gap-empty">
+
+              <div>
+                🎯
+              </div>
+
+              <h3>
+                Check your skills gap
+              </h3>
+
+              <p>
+                Click
+                <strong>
+                  {" "}Analyze Skills Gap{" "}
+                </strong>
+                above to see which skills you already
+                have and which skills you need to learn.
+              </p>
+
+            </div>
+          )}
+
+        </section>
+
+        {/* FOOTER */}
+        <footer>
+
+          <p>
+            AI Career Assistant • Helping you
+            discover your professional path
+          </p>
+
+        </footer>
+
       </main>
+
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
