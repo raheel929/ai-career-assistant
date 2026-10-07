@@ -1,12 +1,22 @@
 from fastapi import FastAPI
+from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 import mysql.connector
 from mysql.connector import IntegrityError
 from dotenv import load_dotenv
 import os
-
+from pwdlib import PasswordHash
 load_dotenv()
+password_hash = PasswordHash.recommended()
+class RegisterRequest(BaseModel):
+    name: str
+    email: str
+    password: str
 
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
@@ -37,7 +47,7 @@ def database_test():
 
 
 @app.post("/register")
-def register_user(name: str, email: str, password: str):
+def register_user(data: RegisterRequest):
     connection = mysql.connector.connect(
         host=os.getenv("DB_HOST"),
         user=os.getenv("DB_USER"),
@@ -47,26 +57,37 @@ def register_user(name: str, email: str, password: str):
 
     cursor = connection.cursor()
 
+    hashed_password = password_hash.hash(data.password)
+
     query = """
         INSERT INTO users (name, email, password)
         VALUES (%s, %s, %s)
     """
 
     try:
-        cursor.execute(query, (name, email, password))
+        cursor.execute(
+            query,
+            (data.name, data.email, hashed_password)
+        )
+
         connection.commit()
 
-        return {"message": "User registered successfully!"}
+        return {
+            "message": "User registered successfully!"
+        }
 
     except IntegrityError:
         connection.rollback()
-        return {"message": "Email already registered!"}
+
+        return {
+            "message": "Email already registered!"
+        }
 
     finally:
         cursor.close()
         connection.close()
 @app.post("/login")
-def login_user(email: str, password: str):
+def login_user(data: LoginRequest):
     connection = mysql.connector.connect(
         host=os.getenv("DB_HOST"),
         user=os.getenv("DB_USER"),
@@ -77,21 +98,34 @@ def login_user(email: str, password: str):
     cursor = connection.cursor(dictionary=True)
 
     query = """
-        SELECT id, name, email
+        SELECT id, name, email, password
         FROM users
-        WHERE email = %s AND password = %s
+        WHERE email = %s
     """
 
-    cursor.execute(query, (email, password))
+    cursor.execute(query, (data.email,))
     user = cursor.fetchone()
 
     cursor.close()
     connection.close()
 
-    if user:
+    if not user:
+        return {
+            "message": "Invalid email or password!"
+        }
+
+    stored_password = user["password"]
+
+    # Check hashed password
+    if password_hash.verify(data.password, stored_password):
+
         return {
             "message": "Login successful!",
-            "user": user
+            "user": {
+                "id": user["id"],
+                "name": user["name"],
+                "email": user["email"]
+            }
         }
 
     return {
@@ -482,4 +516,333 @@ def skills_gap(user_id: int):
         "required_skills": required_skills,
         "matched_skills": matched_skills,
         "missing_skills": missing_skills
+    }
+# CAREER LEARNING ROADMAP
+@app.get("/learning-roadmap/{user_id}")
+def learning_roadmap(user_id: int):
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME")
+    )
+
+    cursor = connection.cursor(dictionary=True)
+
+    query = """
+        SELECT career_goal
+        FROM career_profiles
+        WHERE user_id = %s
+    """
+
+    cursor.execute(query, (user_id,))
+    profile = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    if not profile:
+        return {"message": "Career profile not found!"}
+
+    career_goal = (profile["career_goal"] or "").lower()
+
+    roadmap = []
+
+    if "python" in career_goal:
+        roadmap = [
+            {
+                "step": 1,
+                "title": "Learn Python",
+                "description": "Strengthen Python fundamentals, functions, modules and error handling."
+            },
+            {
+                "step": 2,
+                "title": "Learn OOP",
+                "description": "Understand classes, objects, inheritance and encapsulation."
+            },
+            {
+                "step": 3,
+                "title": "Learn SQL",
+                "description": "Learn databases, queries, joins and CRUD operations."
+            },
+            {
+                "step": 4,
+                "title": "Learn APIs",
+                "description": "Understand REST APIs, HTTP methods and JSON."
+            },
+            {
+                "step": 5,
+                "title": "Learn FastAPI",
+                "description": "Build backend APIs using FastAPI and connect them with databases."
+            },
+            {
+                "step": 6,
+                "title": "Build Projects",
+                "description": "Create real-world Python projects and add them to your portfolio."
+            }
+        ]
+
+    elif "ai" in career_goal or "artificial intelligence" in career_goal:
+        roadmap = [
+            {
+                "step": 1,
+                "title": "Learn Python",
+                "description": "Build strong Python programming fundamentals."
+            },
+            {
+                "step": 2,
+                "title": "Learn NumPy and Pandas",
+                "description": "Learn data processing and manipulation."
+            },
+            {
+                "step": 3,
+                "title": "Learn Machine Learning",
+                "description": "Understand supervised and unsupervised learning algorithms."
+            },
+            {
+                "step": 4,
+                "title": "Learn NLP",
+                "description": "Learn how computers process and understand human language."
+            },
+            {
+                "step": 5,
+                "title": "Build AI Projects",
+                "description": "Create practical AI applications using real datasets."
+            }
+        ]
+
+    elif "web" in career_goal or "full stack" in career_goal:
+        roadmap = [
+            {
+                "step": 1,
+                "title": "Learn HTML & CSS",
+                "description": "Build and style web pages."
+            },
+            {
+                "step": 2,
+                "title": "Learn JavaScript",
+                "description": "Add logic and interactivity to websites."
+            },
+            {
+                "step": 3,
+                "title": "Learn React",
+                "description": "Build modern frontend applications."
+            },
+            {
+                "step": 4,
+                "title": "Learn Backend APIs",
+                "description": "Understand servers, APIs and backend development."
+            },
+            {
+                "step": 5,
+                "title": "Learn SQL",
+                "description": "Store and manage application data using databases."
+            },
+            {
+                "step": 6,
+                "title": "Build Full-Stack Projects",
+                "description": "Connect frontend, backend and database into complete applications."
+            }
+        ]
+
+    else:
+        roadmap = [
+            {
+                "step": 1,
+                "title": "Strengthen Programming",
+                "description": "Choose a programming language and improve your fundamentals."
+            },
+            {
+                "step": 2,
+                "title": "Learn OOP",
+                "description": "Understand classes, objects, inheritance and encapsulation."
+            },
+            {
+                "step": 3,
+                "title": "Learn DSA",
+                "description": "Practice data structures and algorithms."
+            },
+            {
+                "step": 4,
+                "title": "Learn SQL",
+                "description": "Understand databases and SQL queries."
+            },
+            {
+                "step": 5,
+                "title": "Learn Git",
+                "description": "Learn version control and manage your projects."
+            },
+            {
+                "step": 6,
+                "title": "Build Projects",
+                "description": "Create projects to demonstrate your programming skills."
+            }
+        ]
+
+    return {
+        "message": "Learning roadmap generated successfully!",
+        "career_goal": profile["career_goal"],
+        "roadmap": roadmap
+    }
+# JOB AND INTERNSHIP RECOMMENDATIONS
+# JOB AND INTERNSHIP RECOMMENDATIONS
+@app.get("/job-recommendations/{user_id}")
+def job_recommendations(user_id: int):
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME")
+    )
+
+    cursor = connection.cursor(dictionary=True)
+
+    query = """
+        SELECT education, skills, interests, career_goal
+        FROM career_profiles
+        WHERE user_id = %s
+    """
+
+    cursor.execute(query, (user_id,))
+    profile = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    if not profile:
+        return {"message": "Career profile not found!"}
+
+    career_goal = (profile["career_goal"] or "").lower()
+    user_skills = (profile["skills"] or "").lower()
+
+    jobs = []
+
+    # Python jobs
+    if "python" in career_goal:
+        jobs = [
+            {
+                "title": "Python Developer Intern",
+                "type": "Internship",
+                "skills": ["Python", "OOP", "SQL", "APIs"],
+                "description": "Work on Python applications, backend systems and APIs."
+            },
+            {
+                "title": "Backend Developer Intern",
+                "type": "Internship",
+                "skills": ["Python", "FastAPI", "SQL", "Git"],
+                "description": "Build backend services and connect applications with databases."
+            },
+            {
+                "title": "Junior Python Developer",
+                "type": "Job",
+                "skills": ["Python", "SQL", "APIs", "Git"],
+                "description": "Develop and maintain Python-based software applications."
+            }
+        ]
+
+    # AI jobs
+    elif "ai" in career_goal or "artificial intelligence" in career_goal:
+        jobs = [
+            {
+                "title": "AI Intern",
+                "type": "Internship",
+                "skills": ["Python", "Machine Learning", "NumPy", "Pandas"],
+                "description": "Assist with AI and machine learning projects."
+            },
+            {
+                "title": "Machine Learning Intern",
+                "type": "Internship",
+                "skills": ["Python", "Machine Learning", "Data Analysis"],
+                "description": "Work with datasets and machine learning models."
+            },
+            {
+                "title": "Junior AI Developer",
+                "type": "Job",
+                "skills": ["Python", "Machine Learning", "NLP"],
+                "description": "Develop practical AI applications and intelligent software."
+            }
+        ]
+
+    # Web development jobs
+    elif "web" in career_goal or "full stack" in career_goal:
+        jobs = [
+            {
+                "title": "Web Developer Intern",
+                "type": "Internship",
+                "skills": ["HTML", "CSS", "JavaScript"],
+                "description": "Build and maintain responsive websites."
+            },
+            {
+                "title": "Frontend Developer Intern",
+                "type": "Internship",
+                "skills": ["HTML", "CSS", "JavaScript", "React"],
+                "description": "Develop modern and interactive frontend applications."
+            },
+            {
+                "title": "Full Stack Developer Intern",
+                "type": "Internship",
+                "skills": ["React", "Python", "SQL", "APIs"],
+                "description": "Work on both frontend and backend parts of web applications."
+            }
+        ]
+
+    # General software jobs
+    else:
+        jobs = [
+            {
+                "title": "Software Developer Intern",
+                "type": "Internship",
+                "skills": ["Programming", "OOP", "SQL", "Git"],
+                "description": "Gain practical experience developing software applications."
+            },
+            {
+                "title": "Software Engineering Intern",
+                "type": "Internship",
+                "skills": ["Programming", "DSA", "Git", "SQL"],
+                "description": "Work with a development team on real software projects."
+            },
+            {
+                "title": "Junior Software Developer",
+                "type": "Job",
+                "skills": ["Programming", "OOP", "DSA", "SQL"],
+                "description": "Develop software applications and solve programming problems."
+            }
+        ]
+
+    # Calculate match percentage
+    for job in jobs:
+
+        matched_skills = []
+        missing_skills = []
+
+        for skill in job["skills"]:
+
+            if skill.lower() in user_skills:
+                matched_skills.append(skill)
+            else:
+                missing_skills.append(skill)
+
+        total_skills = len(job["skills"])
+
+        match_percentage = round(
+            (len(matched_skills) / total_skills) * 100
+        )
+
+        job["required_skills"] = ", ".join(job["skills"])
+        job["matched_skills"] = matched_skills
+        job["missing_skills"] = missing_skills
+        job["match_percentage"] = match_percentage
+
+        del job["skills"]
+
+    # Highest matching jobs first
+    jobs.sort(
+        key=lambda job: job["match_percentage"],
+        reverse=True
+    )
+
+    return {
+        "message": "Personalized job recommendations generated successfully!",
+        "career_goal": profile["career_goal"],
+        "jobs": jobs
     }

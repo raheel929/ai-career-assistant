@@ -22,6 +22,12 @@ function App() {
   // SKILLS GAP STATE
   const [skillsGap, setSkillsGap] = useState(null);
 
+  // JOB RECOMMENDATIONS STATE
+  const [jobRecommendations, setJobRecommendations] = useState([]);
+
+  // LEARNING ROADMAP STATE
+  const [learningRoadmap, setLearningRoadmap] = useState([]);
+
   // PROFILE COMPLETENESS
   const profileFields = [
     education,
@@ -42,13 +48,17 @@ function App() {
   const registerUser = async () => {
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/register?name=${encodeURIComponent(
-          name
-        )}&email=${encodeURIComponent(email)}&password=${encodeURIComponent(
-          password
-        )}`,
+        "http://127.0.0.1:8000/register",
         {
           method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: name,
+            email: email,
+            password: password,
+          }),
         }
       );
 
@@ -83,11 +93,16 @@ function App() {
   const loginUser = async () => {
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/login?email=${encodeURIComponent(
-          email
-        )}&password=${encodeURIComponent(password)}`,
+        "http://127.0.0.1:8000/login",
         {
           method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: email,
+            password: password,
+          }),
         }
       );
 
@@ -172,6 +187,8 @@ function App() {
 
       setRecommendations([]);
       setSkillsGap(null);
+      setJobRecommendations([]);
+      setLearningRoadmap([]);
 
       setEducation("");
       setSkills("");
@@ -182,7 +199,7 @@ function App() {
     }
   };
 
-  // AI RECOMMENDATIONS
+  // AI CAREER RECOMMENDATIONS
   const getRecommendations = async () => {
     try {
       const response = await fetch(
@@ -193,6 +210,7 @@ function App() {
 
       if (response.ok && data.recommended_careers) {
         setRecommendations(data.recommended_careers);
+
         setMessage(
           "Career recommendations generated successfully!"
         );
@@ -216,6 +234,7 @@ function App() {
 
       if (response.ok && data.missing_skills) {
         setSkillsGap(data);
+
         setMessage(
           "Skills gap analysis generated successfully!"
         );
@@ -228,12 +247,66 @@ function App() {
     }
   };
 
+  // JOB AND INTERNSHIP RECOMMENDATIONS
+  const getJobRecommendations = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/job-recommendations/${user.id}`
+      );
+
+      const data = await response.json();
+
+      if (response.ok && data.jobs) {
+        setJobRecommendations(data.jobs);
+
+        setMessage(
+          "Personalized job recommendations generated successfully!"
+        );
+      } else {
+        setJobRecommendations([]);
+        setMessage(data.message);
+      }
+    } catch (error) {
+      setMessage("Backend connection failed!");
+    }
+  };
+
+  // LEARNING ROADMAP
+  const getLearningRoadmap = async () => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/learning-roadmap/${user.id}`
+      );
+
+      const data = await response.json();
+
+      if (response.ok && data.roadmap) {
+        setLearningRoadmap(data.roadmap);
+
+        setMessage(
+          "Learning roadmap generated successfully!"
+        );
+      } else {
+        setLearningRoadmap([]);
+        setMessage(
+          data.message || "Could not generate learning roadmap."
+        );
+      }
+    } catch (error) {
+      setMessage("Backend connection error.");
+    }
+  };
+
   // LOGOUT
   const logout = () => {
     setLoggedIn(false);
     setUser(null);
+
     setRecommendations([]);
     setSkillsGap(null);
+    setJobRecommendations([]);
+    setLearningRoadmap([]);
+
     setMessage("");
     setPage("login");
   };
@@ -244,28 +317,38 @@ function App() {
       <div className="auth-page">
         <div className="auth-card">
 
-          <div className="brand-icon">🤖</div>
+          <div className="brand-icon">
+            🤖
+          </div>
 
-          <h1>AI Career Assistant</h1>
+          <h1>
+            AI Career Assistant
+          </h1>
 
           <p className="auth-subtitle">
             Discover the right career path for you.
           </p>
 
-          <h2>Welcome Back</h2>
+          <h2>
+            Welcome Back
+          </h2>
 
           <input
             type="email"
             placeholder="Email address"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) =>
+              setEmail(e.target.value)
+            }
           />
 
           <input
             type="password"
             placeholder="Password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) =>
+              setPassword(e.target.value)
+            }
           />
 
           <button
@@ -306,35 +389,47 @@ function App() {
       <div className="auth-page">
         <div className="auth-card">
 
-          <div className="brand-icon">🚀</div>
+          <div className="brand-icon">
+            🚀
+          </div>
 
-          <h1>AI Career Assistant</h1>
+          <h1>
+            AI Career Assistant
+          </h1>
 
           <p className="auth-subtitle">
             Start building your career journey.
           </p>
 
-          <h2>Create Account</h2>
+          <h2>
+            Create Account
+          </h2>
 
           <input
             type="text"
             placeholder="Full name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) =>
+              setName(e.target.value)
+            }
           />
 
           <input
             type="email"
             placeholder="Email address"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) =>
+              setEmail(e.target.value)
+            }
           />
 
           <input
             type="password"
             placeholder="Password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) =>
+              setPassword(e.target.value)
+            }
           />
 
           <button
@@ -383,8 +478,13 @@ function App() {
           </div>
 
           <div>
-            <strong>AI Career</strong>
-            <span>Assistant</span>
+            <strong>
+              AI Career
+            </strong>
+
+            <span>
+              Assistant
+            </span>
           </div>
 
         </div>
@@ -436,6 +536,21 @@ function App() {
             }
           >
             🎯 Skills Gap
+          </button>
+
+          <button
+            className="nav-item"
+            onClick={() =>
+              document
+                .getElementById(
+                  "job-recommendations-section"
+                )
+                ?.scrollIntoView({
+                  behavior: "smooth",
+                })
+            }
+          >
+            💼 Jobs & Internships
           </button>
 
         </nav>
@@ -738,6 +853,13 @@ function App() {
                 🎯 Analyze Skills Gap
               </button>
 
+              <button
+                className="ai-button"
+                onClick={getLearningRoadmap}
+              >
+                🗺️ Learning Roadmap
+              </button>
+
             </div>
 
           </div>
@@ -746,7 +868,9 @@ function App() {
           {recommendations.length === 0 && (
             <div className="empty-ai">
 
-              <div>🧭</div>
+              <div>
+                🧭
+              </div>
 
               <h3>
                 Ready to discover your career path?
@@ -833,6 +957,61 @@ function App() {
               )}
 
             </div>
+          )}
+
+          {/* LEARNING ROADMAP */}
+          {learningRoadmap.length > 0 && (
+            <section className="roadmap-section">
+
+              <div className="roadmap-header">
+
+                <p className="header-label">
+                  CAREER DEVELOPMENT
+                </p>
+
+                <h2>
+                  🗺️ Your Learning Roadmap
+                </h2>
+
+                <p>
+                  Follow these steps to build the
+                  skills needed for your career goal.
+                </p>
+
+              </div>
+
+              <div className="roadmap-list">
+
+                {learningRoadmap.map((item) => (
+
+                  <div
+                    className="roadmap-card"
+                    key={item.step}
+                  >
+
+                    <div className="roadmap-number">
+                      {item.step}
+                    </div>
+
+                    <div className="roadmap-content">
+
+                      <h3>
+                        {item.title}
+                      </h3>
+
+                      <p>
+                        {item.description}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            </section>
           )}
 
         </section>
@@ -993,6 +1172,179 @@ function App() {
                 above to see which skills you already
                 have and which skills you need to learn.
               </p>
+
+            </div>
+          )}
+
+        </section>
+
+        {/* JOB RECOMMENDATIONS SECTION */}
+        <section
+          id="job-recommendations-section"
+          className="job-recommendations-section"
+        >
+
+          <div className="job-header">
+
+            <p className="header-label">
+              AI POWERED
+            </p>
+
+            <h2>
+              💼 Job & Internship Recommendations
+            </h2>
+
+            <p>
+              Find job and internship opportunities
+              that match your career goal and skills.
+            </p>
+
+          </div>
+
+          {/* EMPTY JOB RESULTS */}
+          {jobRecommendations.length === 0 && (
+            <div className="job-empty">
+
+              <div className="empty-icon">
+                💼
+              </div>
+
+              <h3>
+                Ready to find your opportunities?
+              </h3>
+
+              <p>
+                Complete your career profile and
+                click
+                <strong>
+                  {" "}Find Jobs & Internships{" "}
+                </strong>
+                to get personalized recommendations.
+              </p>
+
+              <button
+                className="ai-button"
+                onClick={getJobRecommendations}
+              >
+                🔎 Find Jobs & Internships
+              </button>
+
+            </div>
+          )}
+
+          {/* JOB RESULTS */}
+          {jobRecommendations.length > 0 && (
+            <div className="job-list">
+
+              {jobRecommendations.map(
+                (job, index) => (
+
+                  <div
+                    className="job-card"
+                    key={index}
+                  >
+
+                    <div className="job-icon">
+                      💼
+                    </div>
+
+                    <div className="job-content">
+
+                      <h3>
+                        {job.title}
+                      </h3>
+
+                      <span className="job-type">
+                        {job.type}
+                      </span>
+
+                      <p>
+                        {job.description}
+                      </p>
+
+                      {/* MATCH PERCENTAGE */}
+                      <div className="job-match">
+
+                        <div className="job-match-header">
+
+                          <strong>
+                            Match
+                          </strong>
+
+                          <strong>
+                            {job.match_percentage}%
+                          </strong>
+
+                        </div>
+
+                        <div className="job-match-bar">
+
+                          <div
+                            className="job-match-fill"
+                            style={{
+                              width: `${job.match_percentage}%`,
+                            }}
+                          ></div>
+
+                        </div>
+
+                      </div>
+
+                      {/* REQUIRED SKILLS */}
+                      <div className="job-skills">
+
+                        <strong>
+                          Required Skills:
+                        </strong>{" "}
+
+                        {job.required_skills}
+
+                      </div>
+
+                      {/* MATCHED SKILLS */}
+                      <div className="job-matched">
+
+                        <strong>
+                          ✅ Matched Skills:
+                        </strong>{" "}
+
+                        {job.matched_skills.length > 0
+                          ? job.matched_skills.join(", ")
+                          : "None"}
+
+                      </div>
+
+                      {/* MISSING SKILLS */}
+                      <div className="job-missing">
+
+                        <strong>
+                          ⚠️ Missing Skills:
+                        </strong>{" "}
+
+                        {job.missing_skills.length > 0
+                          ? job.missing_skills.join(", ")
+                          : "None"}
+
+                      </div>
+
+                      {/* SEARCH JOBS */}
+                      <a
+                        className="job-search-button"
+                        href={`https://www.google.com/search?q=${encodeURIComponent(
+                          job.title + " jobs"
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        🔎 Search Jobs
+                      </a>
+
+                    </div>
+
+                  </div>
+
+                )
+              )}
 
             </div>
           )}
