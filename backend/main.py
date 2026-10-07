@@ -518,8 +518,10 @@ def skills_gap(user_id: int):
         "missing_skills": missing_skills
     }
 # CAREER LEARNING ROADMAP
+
 @app.get("/learning-roadmap/{user_id}")
 def learning_roadmap(user_id: int):
+
     connection = mysql.connector.connect(
         host=os.getenv("DB_HOST"),
         user=os.getenv("DB_USER"),
@@ -529,6 +531,7 @@ def learning_roadmap(user_id: int):
 
     cursor = connection.cursor(dictionary=True)
 
+    # Get user's career goal
     query = """
         SELECT career_goal
         FROM career_profiles
@@ -539,152 +542,345 @@ def learning_roadmap(user_id: int):
     profile = cursor.fetchone()
 
     cursor.close()
-    connection.close()
 
     if not profile:
+        connection.close()
         return {"message": "Career profile not found!"}
 
     career_goal = (profile["career_goal"] or "").lower()
 
     roadmap = []
 
+    # PYTHON ROADMAP
     if "python" in career_goal:
+
         roadmap = [
             {
                 "step": 1,
                 "title": "Learn Python",
-                "description": "Strengthen Python fundamentals, functions, modules and error handling."
+                "description": "Strengthen Python fundamentals, functions, modules and error handling.",
+                "duration": "2 weeks",
+                "difficulty": "Beginner",
+                "project": "Build a Python Calculator",
+                "status": "Not Started"
             },
             {
                 "step": 2,
                 "title": "Learn OOP",
-                "description": "Understand classes, objects, inheritance and encapsulation."
+                "description": "Understand classes, objects, inheritance and encapsulation.",
+                "duration": "2 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Student Management System",
+                "status": "Not Started"
             },
             {
                 "step": 3,
                 "title": "Learn SQL",
-                "description": "Learn databases, queries, joins and CRUD operations."
+                "description": "Learn databases, queries, joins and CRUD operations.",
+                "duration": "2 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Student Database",
+                "status": "Not Started"
             },
             {
                 "step": 4,
                 "title": "Learn APIs",
-                "description": "Understand REST APIs, HTTP methods and JSON."
+                "description": "Understand REST APIs, HTTP methods and JSON.",
+                "duration": "1 week",
+                "difficulty": "Intermediate",
+                "project": "Build a Simple REST API",
+                "status": "Not Started"
             },
             {
                 "step": 5,
                 "title": "Learn FastAPI",
-                "description": "Build backend APIs using FastAPI and connect them with databases."
+                "description": "Build backend APIs using FastAPI and connect them with databases.",
+                "duration": "3 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Career Assistant API",
+                "status": "Not Started"
             },
             {
                 "step": 6,
                 "title": "Build Projects",
-                "description": "Create real-world Python projects and add them to your portfolio."
+                "description": "Create real-world Python projects and add them to your portfolio.",
+                "duration": "3 weeks",
+                "difficulty": "Advanced",
+                "project": "Build a Complete Python Web Application",
+                "status": "Not Started"
             }
         ]
 
+    # AI ROADMAP
     elif "ai" in career_goal or "artificial intelligence" in career_goal:
+
         roadmap = [
             {
                 "step": 1,
                 "title": "Learn Python",
-                "description": "Build strong Python programming fundamentals."
+                "description": "Build strong Python programming fundamentals.",
+                "duration": "3 weeks",
+                "difficulty": "Beginner",
+                "project": "Build a Python Data Processing App",
+                "status": "Not Started"
             },
             {
                 "step": 2,
                 "title": "Learn NumPy and Pandas",
-                "description": "Learn data processing and manipulation."
+                "description": "Learn data processing and manipulation.",
+                "duration": "2 weeks",
+                "difficulty": "Intermediate",
+                "project": "Analyze a Real Dataset",
+                "status": "Not Started"
             },
             {
                 "step": 3,
                 "title": "Learn Machine Learning",
-                "description": "Understand supervised and unsupervised learning algorithms."
+                "description": "Understand supervised and unsupervised learning algorithms.",
+                "duration": "4 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Student Performance Predictor",
+                "status": "Not Started"
             },
             {
                 "step": 4,
                 "title": "Learn NLP",
-                "description": "Learn how computers process and understand human language."
+                "description": "Learn how computers process and understand human language.",
+                "duration": "3 weeks",
+                "difficulty": "Advanced",
+                "project": "Build a Simple NLP Chatbot",
+                "status": "Not Started"
             },
             {
                 "step": 5,
                 "title": "Build AI Projects",
-                "description": "Create practical AI applications using real datasets."
+                "description": "Create practical AI applications using real datasets.",
+                "duration": "4 weeks",
+                "difficulty": "Advanced",
+                "project": "Build an AI Career Assistant",
+                "status": "Not Started"
             }
         ]
 
+    # WEB / FULL STACK ROADMAP
     elif "web" in career_goal or "full stack" in career_goal:
+
         roadmap = [
             {
                 "step": 1,
                 "title": "Learn HTML & CSS",
-                "description": "Build and style web pages."
+                "description": "Build and style web pages.",
+                "duration": "2 weeks",
+                "difficulty": "Beginner",
+                "project": "Build a Personal Portfolio",
+                "status": "Not Started"
             },
             {
                 "step": 2,
                 "title": "Learn JavaScript",
-                "description": "Add logic and interactivity to websites."
+                "description": "Add logic and interactivity to websites.",
+                "duration": "3 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build an Interactive To-Do App",
+                "status": "Not Started"
             },
             {
                 "step": 3,
                 "title": "Learn React",
-                "description": "Build modern frontend applications."
+                "description": "Build modern frontend applications.",
+                "duration": "3 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a React Dashboard",
+                "status": "Not Started"
             },
             {
                 "step": 4,
                 "title": "Learn Backend APIs",
-                "description": "Understand servers, APIs and backend development."
+                "description": "Understand servers, APIs and backend development.",
+                "duration": "3 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a REST API",
+                "status": "Not Started"
             },
             {
                 "step": 5,
                 "title": "Learn SQL",
-                "description": "Store and manage application data using databases."
+                "description": "Store and manage application data using databases.",
+                "duration": "2 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Web App Database",
+                "status": "Not Started"
             },
             {
                 "step": 6,
                 "title": "Build Full-Stack Projects",
-                "description": "Connect frontend, backend and database into complete applications."
+                "description": "Connect frontend, backend and database into complete applications.",
+                "duration": "4 weeks",
+                "difficulty": "Advanced",
+                "project": "Build a Complete Full-Stack Application",
+                "status": "Not Started"
             }
         ]
 
+    # GENERAL ROADMAP
     else:
+
         roadmap = [
             {
                 "step": 1,
                 "title": "Strengthen Programming",
-                "description": "Choose a programming language and improve your fundamentals."
+                "description": "Choose a programming language and improve your fundamentals.",
+                "duration": "3 weeks",
+                "difficulty": "Beginner",
+                "project": "Build a Basic Programming Project",
+                "status": "Not Started"
             },
             {
                 "step": 2,
                 "title": "Learn OOP",
-                "description": "Understand classes, objects, inheritance and encapsulation."
+                "description": "Understand classes, objects, inheritance and encapsulation.",
+                "duration": "2 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Student Management System",
+                "status": "Not Started"
             },
             {
                 "step": 3,
                 "title": "Learn DSA",
-                "description": "Practice data structures and algorithms."
+                "description": "Practice data structures and algorithms.",
+                "duration": "4 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Data Structures Practice Project",
+                "status": "Not Started"
             },
             {
                 "step": 4,
                 "title": "Learn SQL",
-                "description": "Understand databases and SQL queries."
+                "description": "Understand databases and SQL queries.",
+                "duration": "2 weeks",
+                "difficulty": "Intermediate",
+                "project": "Build a Database Application",
+                "status": "Not Started"
             },
             {
                 "step": 5,
                 "title": "Learn Git",
-                "description": "Learn version control and manage your projects."
+                "description": "Learn version control and manage your projects.",
+                "duration": "1 week",
+                "difficulty": "Beginner",
+                "project": "Upload a Project to GitHub",
+                "status": "Not Started"
             },
             {
                 "step": 6,
                 "title": "Build Projects",
-                "description": "Create projects to demonstrate your programming skills."
+                "description": "Create projects to demonstrate your programming skills.",
+                "duration": "4 weeks",
+                "difficulty": "Advanced",
+                "project": "Build a Complete Software Project",
+                "status": "Not Started"
             }
         ]
+
+    # LOAD SAVED ROADMAP PROGRESS
+    progress_cursor = connection.cursor(dictionary=True)
+
+    progress_query = """
+        SELECT step, status
+        FROM roadmap_progress
+        WHERE user_id = %s
+    """
+
+    progress_cursor.execute(progress_query, (user_id,))
+    saved_progress = progress_cursor.fetchall()
+
+    progress_cursor.close()
+    connection.close()
+
+    # APPLY SAVED STATUS
+    progress_map = {
+        item["step"]: item["status"]
+        for item in saved_progress
+    }
+
+    for item in roadmap:
+        if item["step"] in progress_map:
+            item["status"] = progress_map[item["step"]]
 
     return {
         "message": "Learning roadmap generated successfully!",
         "career_goal": profile["career_goal"],
         "roadmap": roadmap
     }
-# JOB AND INTERNSHIP RECOMMENDATIONS
+
+
+# UPDATE ROADMAP PROGRESS
+
+@app.put("/roadmap-progress/{user_id}/{step}")
+def update_roadmap_progress(user_id: int, step: int, status: str):
+
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME")
+    )
+
+    cursor = connection.cursor()
+
+    query = """
+        INSERT INTO roadmap_progress (user_id, step, status)
+        VALUES (%s, %s, %s)
+        ON DUPLICATE KEY UPDATE status = %s
+    """
+
+    cursor.execute(
+        query,
+        (user_id, step, status, status)
+    )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Roadmap progress updated successfully!",
+        "step": step,
+        "status": status
+    }
+@app.put("/roadmap-progress/{user_id}/{step}")
+def update_roadmap_progress(user_id: int, step: int, status: str):
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME")
+    )
+
+    cursor = connection.cursor()
+
+    query = """
+        INSERT INTO roadmap_progress (user_id, step, status)
+        VALUES (%s, %s, %s)
+        ON DUPLICATE KEY UPDATE status = %s
+    """
+
+    cursor.execute(
+        query,
+        (user_id, step, status, status)
+    )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Roadmap progress updated successfully!",
+        "step": step,
+        "status": status
+    }
 # JOB AND INTERNSHIP RECOMMENDATIONS
 @app.get("/job-recommendations/{user_id}")
 def job_recommendations(user_id: int):

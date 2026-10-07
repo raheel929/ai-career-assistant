@@ -21,6 +21,16 @@ function App() {
   const [skillsGap, setSkillsGap] = useState(null);
   const [jobRecommendations, setJobRecommendations] = useState([]);
   const [learningRoadmap, setLearningRoadmap] = useState([]);
+  const roadmapProgress =
+  learningRoadmap.length > 0
+    ? Math.round(
+        (learningRoadmap.filter(
+          (item) => item.status === "Completed"
+        ).length /
+          learningRoadmap.length) *
+          100
+      )
+    : 0;
 
   // PROFILE COMPLETENESS
   const profileFields = [
@@ -296,7 +306,37 @@ function App() {
       setMessage("Backend connection error.");
     }
   };
+  // CHANGE ROADMAP STATUS
 
+const changeRoadmapStatus = async (step, newStatus) => {
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:8000/roadmap-progress/${user.id}/${step}?status=${encodeURIComponent(newStatus)}`,
+      {
+        method: "PUT",
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      setMessage(data.detail || "Failed to update roadmap status.");
+      return;
+    }
+
+    setLearningRoadmap((currentRoadmap) =>
+      currentRoadmap.map((item) =>
+        item.step === step
+          ? { ...item, status: newStatus }
+          : item
+      )
+    );
+
+    setMessage(`Step ${step} status updated to ${newStatus}.`);
+  } catch (error) {
+    setMessage("Unable to connect to the backend.");
+  }
+};
   // LOGOUT
   const logout = () => {
     setLoggedIn(false);
@@ -962,15 +1002,27 @@ function App() {
                 CAREER DEVELOPMENT
               </p>
 
-              <h2>
-                🗺️ Your Learning Roadmap
-              </h2>
+              <div className="roadmap-header">
+  <h2>🗺️ Learning Roadmap</h2>
 
-              <p>
-                Follow these steps to build the skills
-                needed for your career goal.
-              </p>
+  <p>
+    Follow these steps to achieve your career goal.
+  </p>
 
+  <div className="roadmap-progress">
+    <div className="roadmap-progress-top">
+      <strong>Roadmap Progress</strong>
+      <span>{roadmapProgress}%</span>
+    </div>
+
+    <div className="roadmap-progress-bar">
+      <div
+        className="roadmap-progress-fill"
+        style={{ width: `${roadmapProgress}%` }}
+      ></div>
+    </div>
+  </div>
+</div>
             </div>
 
             <div className="roadmap-list">
@@ -1029,6 +1081,34 @@ function App() {
                       </div>
 
                     </div>
+
+                   <div className="roadmap-status">
+  <strong>
+    📌 Status:
+  </strong>
+
+  <select
+    value={item.status}
+    onChange={(e) =>
+      changeRoadmapStatus(
+        item.step,
+        e.target.value
+      )
+    }
+  >
+    <option value="Not Started">
+      Not Started
+    </option>
+
+    <option value="In Progress">
+      In Progress
+    </option>
+
+    <option value="Completed">
+      Completed
+    </option>
+  </select>
+</div>
 
                   </div>
 

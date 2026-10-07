@@ -1310,3 +1310,32 @@ footer p {
     box-sizing: border-box;
   }
 }
+/* ROADMAP STATUS */
+
+.roadmap-status {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roadmap-status strong {
+  color: #111827;
+}
+
+.roadmap-status select {
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* ROADMAP PROGRESS */
+
+.roadmap-header strong {
+  display: inline-block;
+  margin-top: 15px;
+  color: #111827;
+}
