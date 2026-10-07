@@ -18,14 +18,8 @@ function App() {
   const [careerGoal, setCareerGoal] = useState("");
 
   const [recommendations, setRecommendations] = useState([]);
-
-  // SKILLS GAP STATE
   const [skillsGap, setSkillsGap] = useState(null);
-
-  // JOB RECOMMENDATIONS STATE
   const [jobRecommendations, setJobRecommendations] = useState([]);
-
-  // LEARNING ROADMAP STATE
   const [learningRoadmap, setLearningRoadmap] = useState([]);
 
   // PROFILE COMPLETENESS
@@ -135,7 +129,9 @@ function App() {
           skills
         )}&interests=${encodeURIComponent(
           interests
-        )}&career_goal=${encodeURIComponent(careerGoal)}`,
+        )}&career_goal=${encodeURIComponent(
+          careerGoal
+        )}`,
         {
           method: "POST",
         }
@@ -158,7 +154,9 @@ function App() {
           skills
         )}&interests=${encodeURIComponent(
           interests
-        )}&career_goal=${encodeURIComponent(careerGoal)}`,
+        )}&career_goal=${encodeURIComponent(
+          careerGoal
+        )}`,
         {
           method: "PUT",
         }
@@ -288,8 +286,10 @@ function App() {
         );
       } else {
         setLearningRoadmap([]);
+
         setMessage(
-          data.message || "Could not generate learning roadmap."
+          data.message ||
+            "Could not generate learning roadmap."
         );
       }
     } catch (error) {
@@ -803,41 +803,32 @@ function App() {
 
         </section>
 
-        {/* AI SECTION */}
+        {/* AI RECOMMENDATIONS SECTION */}
         <section
           id="recommendation-section"
-          className="ai-section"
+          className="recommendation-section"
         >
 
-          <div className="ai-header">
+          <div className="recommendation-header">
 
-            <div className="ai-title">
+            <div>
 
-              <span className="ai-icon">
-                🤖
-              </span>
+              <p className="header-label">
+                AI POWERED
+              </p>
 
-              <div>
+              <h2>
+                🤖 Career Recommendations
+              </h2>
 
-                <p className="header-label">
-                  AI POWERED
-                </p>
-
-                <h2>
-                  Career Recommendations
-                </h2>
-
-                <p>
-                  Get career suggestions based
-                  on your profile.
-                </p>
-
-              </div>
+              <p>
+                Get personalized career suggestions
+                based on your profile.
+              </p>
 
             </div>
 
-            {/* AI BUTTONS */}
-            <div className="ai-buttons">
+            <div className="recommendation-actions">
 
               <button
                 className="ai-button"
@@ -959,62 +950,96 @@ function App() {
             </div>
           )}
 
-          {/* LEARNING ROADMAP */}
-          {learningRoadmap.length > 0 && (
-            <section className="roadmap-section">
+        </section>
 
-              <div className="roadmap-header">
+        {/* LEARNING ROADMAP */}
+        {learningRoadmap.length > 0 && (
+          <section className="roadmap-section">
 
-                <p className="header-label">
-                  CAREER DEVELOPMENT
-                </p>
+            <div className="roadmap-header">
 
-                <h2>
-                  🗺️ Your Learning Roadmap
-                </h2>
+              <p className="header-label">
+                CAREER DEVELOPMENT
+              </p>
 
-                <p>
-                  Follow these steps to build the
-                  skills needed for your career goal.
-                </p>
+              <h2>
+                🗺️ Your Learning Roadmap
+              </h2>
 
-              </div>
+              <p>
+                Follow these steps to build the skills
+                needed for your career goal.
+              </p>
 
-              <div className="roadmap-list">
+            </div>
 
-                {learningRoadmap.map((item) => (
+            <div className="roadmap-list">
 
-                  <div
-                    className="roadmap-card"
-                    key={item.step}
-                  >
+              {learningRoadmap.map((item) => (
 
-                    <div className="roadmap-number">
-                      {item.step}
-                    </div>
+                <div
+                  className="roadmap-card"
+                  key={item.step}
+                >
 
-                    <div className="roadmap-content">
+                  <div className="roadmap-number">
+                    {item.step}
+                  </div>
 
-                      <h3>
-                        {item.title}
-                      </h3>
+                  <div className="roadmap-content">
 
-                      <p>
-                        {item.description}
-                      </p>
+                    <h3>
+                      {item.title}
+                    </h3>
+
+                    <p>
+                      {item.description}
+                    </p>
+
+                    <div className="roadmap-details">
+
+                      <div className="roadmap-detail">
+                        <strong>
+                          ⏱ Duration:
+                        </strong>
+
+                        <span>
+                          {item.duration}
+                        </span>
+                      </div>
+
+                      <div className="roadmap-detail">
+                        <strong>
+                          📊 Difficulty:
+                        </strong>
+
+                        <span>
+                          {item.difficulty}
+                        </span>
+                      </div>
+
+                      <div className="roadmap-detail">
+                        <strong>
+                          🛠 Project:
+                        </strong>
+
+                        <span>
+                          {item.project}
+                        </span>
+                      </div>
 
                     </div>
 
                   </div>
 
-                ))}
+                </div>
 
-              </div>
+              ))}
 
-            </section>
-          )}
+            </div>
 
-        </section>
+          </section>
+        )}
 
         {/* SKILLS GAP SECTION */}
         <section
@@ -1072,12 +1097,14 @@ function App() {
 
                     {skillsGap.required_skills.map(
                       (skill, index) => (
+
                         <span
                           className="skill-tag"
                           key={index}
                         >
                           {skill}
                         </span>
+
                       )
                     )}
 
@@ -1092,26 +1119,31 @@ function App() {
                     ✅ Your Matched Skills
                   </h4>
 
-                  {skillsGap.matched_skills.length >
-                  0 ? (
+                  {skillsGap.matched_skills.length > 0 ? (
+
                     <div className="skill-list">
 
                       {skillsGap.matched_skills.map(
                         (skill, index) => (
+
                           <span
                             className="skill-tag matched"
                             key={index}
                           >
                             ✓ {skill}
                           </span>
+
                         )
                       )}
 
                     </div>
+
                   ) : (
+
                     <p className="no-skills">
                       No matching skills found yet.
                     </p>
+
                   )}
 
                 </div>
@@ -1123,26 +1155,31 @@ function App() {
                     ⚠️ Missing Skills
                   </h4>
 
-                  {skillsGap.missing_skills.length >
-                  0 ? (
+                  {skillsGap.missing_skills.length > 0 ? (
+
                     <div className="skill-list">
 
                       {skillsGap.missing_skills.map(
                         (skill, index) => (
+
                           <span
                             className="skill-tag missing"
                             key={index}
                           >
                             + {skill}
                           </span>
+
                         )
                       )}
 
                     </div>
+
                   ) : (
+
                     <p className="no-skills">
                       🎉 No missing skills!
                     </p>
+
                   )}
 
                 </div>

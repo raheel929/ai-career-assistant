@@ -1274,3 +1274,39 @@ footer p {
     padding: 18px;
   }
 }
+/* LEARNING ROADMAP DETAILS */
+
+.roadmap-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.roadmap-detail {
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.roadmap-detail strong {
+  margin-right: 5px;
+  color: #111827;
+}
+
+.roadmap-detail span {
+  color: #555;
+}
+
+@media (max-width: 600px) {
+  .roadmap-details {
+    flex-direction: column;
+  }
+
+  .roadmap-detail {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
