@@ -21,7 +21,64 @@ function App() {
   const [skillsGap, setSkillsGap] = useState(null);
   const [jobRecommendations, setJobRecommendations] = useState([]);
   const [learningRoadmap, setLearningRoadmap] = useState([]);
-  const roadmapProgress =
+  const [dashboardSummary, setDashboardSummary] = useState(null);
+  const [assistantQuestion, setAssistantQuestion] = useState("");
+  const [assistantAnswer, setAssistantAnswer] = useState("");
+  const [assistantHistory, setAssistantHistory] = useState([]);
+
+const loadAssistantHistory = async (userId) => {
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:8000/assistant-history/${userId}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to load conversation history");
+    }
+
+    const data = await response.json();
+    setAssistantHistory(data.history || []);
+  } catch (error) {
+    console.error("Error loading assistant history:", error);
+  }
+};
+
+const clearAssistantHistory = async () => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete all your conversation history?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:8000/assistant-history/${user.id}`,
+      { method: "DELETE" }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Failed to clear history");
+    }
+
+    setAssistantHistory([]);
+    setAssistantAnswer("");
+    alert(data.message);
+  } catch (error) {
+    console.error("Error clearing history:", error);
+    alert("Could not clear conversation history. Please try again.");
+  }
+};
+
+const startNewChat = () => {
+  setAssistantQuestion("");
+  setAssistantAnswer("");
+};
+
+const [assistantLoading, setAssistantLoading] = useState(false);
+
+const roadmapProgress =
   learningRoadmap.length > 0
     ? Math.round(
         (learningRoadmap.filter(
@@ -31,6 +88,7 @@ function App() {
           100
       )
     : 0;
+
 
   // PROFILE COMPLETENESS
   const profileFields = [
@@ -119,6 +177,12 @@ function App() {
         setMessage("Login successful!");
 
         await loadProfile(data.user.id);
+        await loadAssistantHistory(data.user.id);
+
+// Load dashboard summary
+
+        // Load dashboard summary
+        await getDashboardSummary(data.user.id);
       } else {
         setMessage(data.message);
       }
@@ -149,6 +213,10 @@ function App() {
 
       const data = await response.json();
       setMessage(data.message);
+
+      if (response.ok) {
+        await getDashboardSummary(user.id);
+      }
     } catch (error) {
       setMessage("Backend connection failed!");
     }
@@ -174,6 +242,10 @@ function App() {
 
       const data = await response.json();
       setMessage(data.message);
+
+      if (response.ok) {
+        await getDashboardSummary(user.id);
+      }
     } catch (error) {
       setMessage("Backend connection failed!");
     }
@@ -197,6 +269,7 @@ function App() {
       setSkillsGap(null);
       setJobRecommendations([]);
       setLearningRoadmap([]);
+      setDashboardSummary(null);
 
       setEducation("");
       setSkills("");
@@ -306,37 +379,127 @@ function App() {
       setMessage("Backend connection error.");
     }
   };
-  // CHANGE ROADMAP STATUS
 
-const changeRoadmapStatus = async (step, newStatus) => {
-  try {
-    const response = await fetch(
-      `http://127.0.0.1:8000/roadmap-progress/${user.id}/${step}?status=${encodeURIComponent(newStatus)}`,
-      {
-        method: "PUT",
+  // DASHBOARD SUMMARY
+  const getDashboardSummary = async (userId = user?.id) => {
+    if (!userId) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/dashboard-summary/${userId}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setMessage(
+          data.detail ||
+            data.message ||
+            "Failed to load dashboard summary."
+        );
+        return;
       }
+
+      setDashboardSummary(data);
+    } catch (error) {
+      setMessage("Unable to connect to the backend.");
+    }
+  };
+ const askCareerAssistant = async () => {
+
+  if (!assistantQuestion.trim()) {
+    return;
+  }
+
+  setAssistantLoading(true);
+  setAssistantAnswer("");
+
+  try {
+
+    const response = await fetch(
+      `http://127.0.0.1:8000/career-assistant/${user.id}?question=${encodeURIComponent(
+        assistantQuestion
+      )}`
     );
 
     const data = await response.json();
 
-    if (!response.ok) {
-      setMessage(data.detail || "Failed to update roadmap status.");
-      return;
-    }
+   const answer =
+  data.answer || data.message || "No answer received.";
 
-    setLearningRoadmap((currentRoadmap) =>
-      currentRoadmap.map((item) =>
-        item.step === step
-          ? { ...item, status: newStatus }
-          : item
-      )
+setAssistantAnswer(answer);
+
+setAssistantHistory((previousHistory) => [
+  ...previousHistory,
+  {
+    question: assistantQuestion,
+    answer: answer,
+  },
+]);
+
+  } catch (error) {
+
+    setAssistantAnswer(
+      "Unable to connect to the Career Assistant."
     );
 
-    setMessage(`Step ${step} status updated to ${newStatus}.`);
-  } catch (error) {
-    setMessage("Unable to connect to the backend.");
+  } finally {
+
+    setAssistantLoading(false);
+
   }
 };
+
+  // CHANGE ROADMAP STATUS
+  const changeRoadmapStatus = async (
+    step,
+    newStatus
+  ) => {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/roadmap-progress/${user.id}/${step}?status=${encodeURIComponent(
+          newStatus
+        )}`,
+        {
+          method: "PUT",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setMessage(
+          data.detail ||
+            "Failed to update roadmap status."
+        );
+        return;
+      }
+
+      setLearningRoadmap((currentRoadmap) =>
+        currentRoadmap.map((item) =>
+          item.step === step
+            ? {
+                ...item,
+                status: newStatus,
+              }
+            : item
+        )
+      );
+
+      setMessage(
+        `Step ${step} status updated to ${newStatus}.`
+      );
+
+      await getDashboardSummary(user.id);
+    } catch (error) {
+      setMessage(
+        "Unable to connect to the backend."
+      );
+    }
+  };
+
   // LOGOUT
   const logout = () => {
     setLoggedIn(false);
@@ -346,6 +509,7 @@ const changeRoadmapStatus = async (step, newStatus) => {
     setSkillsGap(null);
     setJobRecommendations([]);
     setLearningRoadmap([]);
+    setDashboardSummary(null);
 
     setMessage("");
     setPage("login");
@@ -650,6 +814,207 @@ const changeRoadmapStatus = async (step, newStatus) => {
 
         </header>
 
+        {/* DASHBOARD SUMMARY */}
+        {dashboardSummary && (
+          <section className="dashboard-summary">
+
+            <div className="summary-header">
+
+              <div>
+                <p className="header-label">
+                  AI CAREER OVERVIEW
+                </p>
+
+                <h2>
+                  📊 Career Dashboard Summary
+                </h2>
+
+                <p>
+                  A quick overview of your career
+                  progress.
+                </p>
+              </div>
+
+            </div>
+
+            <div className="summary-grid">
+
+              <div className="summary-card">
+
+                <h3>
+                  🎯 Career Goal
+                </h3>
+
+                <p>
+                  {dashboardSummary.career_goal}
+                </p>
+
+              </div>
+
+              <div className="summary-card">
+
+                <h3>
+                  👤 Profile Completion
+                </h3>
+
+                <p>
+                  {dashboardSummary.profile_completion}%
+                </p>
+
+              </div>
+
+              <div className="summary-card">
+
+                <h3>
+                  🗺️ Roadmap Progress
+                </h3>
+
+                <p>
+                  {dashboardSummary.roadmap_progress}%
+                </p>
+
+              </div>
+
+              <div className="summary-card">
+
+                <h3>
+                  💼 Recommended Jobs
+                </h3>
+
+                <p>
+                  {dashboardSummary.recommended_jobs}
+                </p>
+
+              </div>
+
+            </div>
+
+          </section>
+        )}
+        <section className="career-assistant">
+
+  <div className="assistant-header">
+
+    <p className="header-label">
+      AI CAREER ASSISTANT
+    </p>
+
+    <h2>
+      🤖 Ask Your Career Assistant
+    </h2>
+
+    <p>
+      Ask questions about your career, skills, roadmap, jobs or internships.
+    </p>
+
+  </div>
+
+
+  <div className="assistant-suggestions">
+
+    <p className="suggestion-title">
+      💡 Try asking:
+    </p>
+
+    <button
+      onClick={() =>
+        setAssistantQuestion(
+          `What skills should I learn to become a ${careerGoal}?`
+        )
+      }
+    >
+      🎯 Skills to learn
+    </button>
+
+    <button
+      onClick={() =>
+        setAssistantQuestion(
+          `What projects should I build for a ${careerGoal} career?`
+        )
+      }
+    >
+      💻 Project ideas
+    </button>
+
+    <button
+      onClick={() =>
+        setAssistantQuestion(
+          `How can I get an internship as a ${careerGoal}?`
+        )
+      }
+    >
+      💼 Internship advice
+    </button>
+
+    <button
+      onClick={() =>
+        setAssistantQuestion(
+          `What should I learn next to become a better ${careerGoal}?`
+        )
+      }
+    >
+      📚 What to learn next
+    </button>
+
+  </div>
+
+
+<div className="assistant-input">
+  <input
+    type="text"
+    value={assistantQuestion}
+    onChange={(e) => setAssistantQuestion(e.target.value)}
+    placeholder="Example: What skills should I learn?"
+  />
+
+  <button
+    onClick={askCareerAssistant}
+    disabled={assistantLoading}
+  >
+    {assistantLoading ? "🤔 Thinking..." : "Ask Assistant"}
+  </button>
+
+<button
+  type="button"
+  onClick={startNewChat}
+  disabled={assistantLoading}
+>
+  ✨ New Chat
+</button>
+
+</div>
+
+{assistantAnswer && (
+  <div className="assistant-answer">
+    <h3>💡 Assistant Response</h3>
+    <p>{assistantAnswer}</p>
+  </div>
+)}
+
+
+{assistantHistory.length > 0 && (
+  <div className="assistant-history">
+    <div className="assistant-history-header">
+      <h3>🕘 Conversation History</h3>
+
+      <button onClick={clearAssistantHistory}>
+        🗑️ Clear History
+      </button>
+    </div>
+
+
+    {assistantHistory.map((item, index) => (
+      <div className="history-item" key={index}>
+        <p><strong>You:</strong> {item.question}</p>
+        <p><strong>Assistant:</strong> {item.answer}</p>
+      </div>
+    ))}
+  </div>
+)}
+
+</section>
+
+  
         {/* PROFILE COMPLETENESS */}
         <section className="section-card">
 
@@ -797,14 +1162,36 @@ const changeRoadmapStatus = async (step, newStatus) => {
                 Career Goal
               </label>
 
-              <input
-                type="text"
-                placeholder="e.g. AI Engineer"
+              <select
                 value={careerGoal}
                 onChange={(e) =>
                   setCareerGoal(e.target.value)
                 }
-              />
+              >
+                <option value="">
+                  Select your career goal
+                </option>
+
+                <option value="Python Developer">
+                  Python Developer
+                </option>
+
+                <option value="AI Engineer">
+                  AI Engineer
+                </option>
+
+                <option value="Web Developer">
+                  Web Developer
+                </option>
+
+                <option value="Full Stack Developer">
+                  Full Stack Developer
+                </option>
+
+                <option value="Software Engineer">
+                  Software Engineer
+                </option>
+              </select>
 
             </div>
 
@@ -1002,27 +1389,42 @@ const changeRoadmapStatus = async (step, newStatus) => {
                 CAREER DEVELOPMENT
               </p>
 
-              <div className="roadmap-header">
-  <h2>🗺️ Learning Roadmap</h2>
+              <h2>
+                🗺️ Learning Roadmap
+              </h2>
 
-  <p>
-    Follow these steps to achieve your career goal.
-  </p>
+              <p>
+                Follow these steps to achieve your
+                career goal.
+              </p>
 
-  <div className="roadmap-progress">
-    <div className="roadmap-progress-top">
-      <strong>Roadmap Progress</strong>
-      <span>{roadmapProgress}%</span>
-    </div>
+              <div className="roadmap-progress">
 
-    <div className="roadmap-progress-bar">
-      <div
-        className="roadmap-progress-fill"
-        style={{ width: `${roadmapProgress}%` }}
-      ></div>
-    </div>
-  </div>
-</div>
+                <div className="roadmap-progress-top">
+
+                  <strong>
+                    Roadmap Progress
+                  </strong>
+
+                  <span>
+                    {roadmapProgress}%
+                  </span>
+
+                </div>
+
+                <div className="roadmap-progress-bar">
+
+                  <div
+                    className="roadmap-progress-fill"
+                    style={{
+                      width: `${roadmapProgress}%`,
+                    }}
+                  ></div>
+
+                </div>
+
+              </div>
+
             </div>
 
             <div className="roadmap-list">
@@ -1051,6 +1453,7 @@ const changeRoadmapStatus = async (step, newStatus) => {
                     <div className="roadmap-details">
 
                       <div className="roadmap-detail">
+
                         <strong>
                           ⏱ Duration:
                         </strong>
@@ -1058,9 +1461,11 @@ const changeRoadmapStatus = async (step, newStatus) => {
                         <span>
                           {item.duration}
                         </span>
+
                       </div>
 
                       <div className="roadmap-detail">
+
                         <strong>
                           📊 Difficulty:
                         </strong>
@@ -1068,9 +1473,11 @@ const changeRoadmapStatus = async (step, newStatus) => {
                         <span>
                           {item.difficulty}
                         </span>
+
                       </div>
 
                       <div className="roadmap-detail">
+
                         <strong>
                           🛠 Project:
                         </strong>
@@ -1078,37 +1485,42 @@ const changeRoadmapStatus = async (step, newStatus) => {
                         <span>
                           {item.project}
                         </span>
+
                       </div>
 
                     </div>
 
-                   <div className="roadmap-status">
-  <strong>
-    📌 Status:
-  </strong>
+                    <div className="roadmap-status">
 
-  <select
-    value={item.status}
-    onChange={(e) =>
-      changeRoadmapStatus(
-        item.step,
-        e.target.value
-      )
-    }
-  >
-    <option value="Not Started">
-      Not Started
-    </option>
+                      <strong>
+                        📌 Status:
+                      </strong>
 
-    <option value="In Progress">
-      In Progress
-    </option>
+                      <select
+                        value={item.status}
+                        onChange={(e) =>
+                          changeRoadmapStatus(
+                            item.step,
+                            e.target.value
+                          )
+                        }
+                      >
 
-    <option value="Completed">
-      Completed
-    </option>
-  </select>
-</div>
+                        <option value="Not Started">
+                          Not Started
+                        </option>
+
+                        <option value="In Progress">
+                          In Progress
+                        </option>
+
+                        <option value="Completed">
+                          Completed
+                        </option>
+
+                      </select>
+
+                    </div>
 
                   </div>
 

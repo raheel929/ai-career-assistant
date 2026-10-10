@@ -374,6 +374,21 @@ body {
   outline: none;
   transition: 0.2s;
 }
+.input-group select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 15px;
+  background: white;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.input-group select:focus {
+  outline: none;
+  border-color: #111827;
+}
 
 .input-group input:focus {
   border-color: #2563eb;
@@ -1338,4 +1353,196 @@ footer p {
   display: inline-block;
   margin-top: 15px;
   color: #111827;
+}
+/* DASHBOARD SUMMARY */
+
+.dashboard-summary {
+  margin-bottom: 30px;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.summary-header {
+  margin-bottom: 25px;
+}
+
+.summary-header h2 {
+  margin: 5px 0 8px;
+  font-size: 28px;
+}
+
+.summary-header p {
+  margin: 0;
+  color: #666;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+.summary-card {
+  padding: 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #f8fafc;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.summary-card h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #374151;
+}
+
+.summary-card p {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+}
+
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-summary {
+    padding: 20px;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* AI CAREER ASSISTANT */
+
+.career-assistant {
+  margin-bottom: 30px;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.assistant-header {
+  margin-bottom: 25px;
+}
+
+.assistant-header h2 {
+  margin: 5px 0 8px;
+  font-size: 28px;
+}
+
+.assistant-header p {
+  margin: 0;
+  color: #666;
+}
+
+.assistant-input {
+  display: flex;
+  gap: 12px;
+}
+
+.assistant-input input {
+  flex: 1;
+  padding: 14px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+.assistant-input input:focus {
+  outline: none;
+  border-color: #111827;
+}
+
+.assistant-input button {
+  padding: 14px 24px;
+  border: none;
+  border-radius: 10px;
+  background: #111827;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.assistant-input button:hover {
+  opacity: 0.9;
+}
+
+.assistant-answer {
+  margin-top: 20px;
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.assistant-answer h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.assistant-answer p {
+  margin: 0;
+  line-height: 1.6;
+  color: #374151;
+}
+
+@media (max-width: 600px) {
+  .assistant-input {
+    flex-direction: column;
+  }
+
+  .assistant-input button {
+    width: 100%;
+  }
+
+  .career-assistant {
+    padding: 20px;
+  }
+}
+/* CAREER ASSISTANT SUGGESTIONS */
+
+.assistant-suggestions {
+  margin-bottom: 18px;
+}
+
+.suggestion-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.assistant-suggestions button {
+  margin: 0 8px 8px 0;
+  padding: 9px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  background: #f8fafc;
+  color: #374151;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.assistant-suggestions button:hover {
+  background: #111827;
+  color: white;
+  border-color: #111827;
+  transform: translateY(-1px);
 }
