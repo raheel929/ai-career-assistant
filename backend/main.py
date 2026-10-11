@@ -4,15 +4,22 @@ from pydantic import BaseModel
 from mysql.connector import IntegrityError
 from pwdlib import PasswordHash
 import mysql.connector
-from dotenv import load_dotenv
-from openai import OpenAI
-load_dotenv()
-client = OpenAI()
 import os
+from dotenv import load_dotenv
 
-print("OpenAI API key loaded:", bool(os.getenv("OPENAI_API_KEY")))
+from google import genai
 
 load_dotenv()
+
+gemini_api_key = os.getenv("GEMINI_API_KEY")
+
+if not gemini_api_key:
+    print("Warning: GEMINI_API_KEY was not found in the .env file.")
+
+gemini_client = genai.Client(api_key=gemini_api_key) if gemini_api_key else None
+
+print("Gemini API key loaded:", bool(gemini_api_key))
+
 
 password_hash = PasswordHash.recommended()
 
@@ -64,8 +71,6 @@ def home():
     return {
         "message": "AI Career Assistant API is running!"
     }
-
-
 # =========================
 # DATABASE TEST
 # =========================
@@ -237,6 +242,7 @@ def create_profile(
         connection.close()
 
 
+
 # =========================
 # GET PROFILE
 # =========================
@@ -353,10 +359,127 @@ def delete_profile(user_id: int):
         connection.close()
 
 
+CAREER_OPTIONS = [
+    {
+        "title": "Full-Stack Web Developer",
+        "keywords": [
+            "html", "css", "javascript", "react",
+            "web", "frontend", "backend", "full stack"
+        ],
+        "description": "Build complete web applications, from user interfaces to backend APIs and databases.",
+        "skills": "HTML, CSS, JavaScript, React, Python, FastAPI, MySQL",
+        "next_steps": "Build a React website, connect a FastAPI backend, use MySQL, and deploy the application."
+    },
+    {
+        "title": "Python Developer",
+        "keywords": [
+            "python", "automation", "backend",
+            "api", "fastapi", "django"
+        ],
+        "description": "Develop applications, APIs, backend systems, and automation tools using Python.",
+        "skills": "Python, OOP, SQL, REST APIs, FastAPI or Django, Git",
+        "next_steps": "Strengthen Python and OOP, build APIs, connect a database, and complete practical projects."
+    },
+    {
+        "title": "AI / Machine Learning Engineer",
+        "keywords": [
+            "ai", "artificial intelligence", "machine learning",
+            "ml", "nlp", "data science", "deep learning"
+        ],
+        "description": "Develop intelligent applications using data, machine learning, and AI techniques.",
+        "skills": "Python, NumPy, Pandas, statistics, machine learning, NLP",
+        "next_steps": "Learn data analysis, study machine learning fundamentals, and build an AI project."
+    },
+    {
+        "title": "Software Engineer",
+        "keywords": [
+            "software", "programming", "oop",
+            "algorithms", "problem solving", "software engineering"
+        ],
+        "description": "Design, build, test, and maintain reliable software applications.",
+        "skills": "Programming, OOP, DSA, databases, Git, software testing",
+        "next_steps": "Strengthen programming fundamentals, practise DSA, use Git, and build a complete application."
+    },
+    {
+        "title": "Data Analyst",
+        "keywords": [
+            "data", "data analysis", "analytics",
+            "statistics", "excel", "sql", "visualization"
+        ],
+        "description": "Analyse data to discover patterns and help organisations make informed decisions.",
+        "skills": "SQL, Python, Pandas, Excel, statistics, data visualization",
+        "next_steps": "Learn SQL and Excel, practise Python data analysis, and build a data dashboard."
+    }
+]
+
+def calculate_career_score(profile, career):
+    skills = (profile.get("skills") or "").lower()
+    interests = (profile.get("interests") or "").lower()
+    career_goal = (profile.get("career_goal") or "").lower()
+    title = career["title"].lower()
+
+    # Give the selected career goal the strongest influence.
+    score = 0
+
+    if career_goal and (
+        career_goal in title or title in career_goal
+    ):
+        score += 60
+
+    # Related terms for better skill matching.
+    skill_groups = {
+        "python": ["python", "fastapi", "django", "automation"],
+        "web": [
+            "html", "css", "javascript", "react",
+            "web development", "frontend", "backend"
+        ],
+        "ai": [
+            "ai", "artificial intelligence",
+            "machine learning", "ml", "nlp", "deep learning"
+        ],
+        "software": [
+            "software engineering", "programming",
+            "oop", "algorithms", "problem solving"
+        ],
+        "data": [
+            "data analysis", "data science", "pandas",
+            "numpy", "statistics", "sql", "excel"
+        ]
+    }
+
+    keywords = career.get("keywords", [])
+
+    skill_matches = 0
+    interest_matches = 0
+
+    for keyword in keywords:
+        if keyword in skills:
+            skill_matches += 1
+
+        if keyword in interests:
+            interest_matches += 1
+
+    # Recognize broader related terms.
+    combined_profile = skills + " " + interests
+
+    for group, terms in skill_groups.items():
+        if any(term in combined_profile for term in terms):
+            if any(
+                keyword in terms or term in keyword
+                for keyword in keywords
+                for term in terms
+            ):
+                skill_matches += 1
+
+    score += min(skill_matches * 5, 25)
+    score += min(interest_matches * 3, 15)
+
+    return min(score, 100)
+
+
 # =========================
 # CAREER RECOMMENDATIONS
 # =========================
-
 @app.get("/career-recommendation/{user_id}")
 def career_recommendation(user_id: int):
     connection = get_connection()
@@ -371,7 +494,6 @@ def career_recommendation(user_id: int):
             """,
             (user_id,)
         )
-
         profile = cursor.fetchone()
 
     finally:
@@ -380,116 +502,63 @@ def career_recommendation(user_id: int):
 
     if not profile:
         return {
-            "message": "Career profile not found!"
+            "message": "Career profile not found!",
+            "recommended_careers": []
         }
-
-    skills = (profile["skills"] or "").lower()
-    interests = (profile["interests"] or "").lower()
-    career_goal = (profile["career_goal"] or "").lower()
-    education = (profile["education"] or "").lower()
 
     recommendations = []
 
-    if (
-        "html" in skills
-        or "css" in skills
-        or "javascript" in skills
-        or "web" in interests
-        or "web developer" in career_goal
-        or "full stack" in career_goal
-    ):
-        recommendations.append({
-            "title": "Full-Stack Web Developer",
-            "description": (
-                "Build complete web applications with frontend, "
-                "backend APIs, and databases."
-            ),
-            "skills": (
-                "HTML, CSS, JavaScript, React, Python, FastAPI, MySQL"
-            ),
-            "next_steps": (
-                "Learn React → Build APIs → Connect MySQL → "
-                "Deploy web applications"
-            )
-        })
+    for career in CAREER_OPTIONS:
+        score = calculate_career_score(profile, career)
 
-    if (
-        "python" in skills
-        or "python" in interests
-        or "python" in career_goal
-    ):
-        recommendations.append({
-            "title": "Python Developer",
-            "description": (
-                "Develop applications, backend systems, APIs, "
-                "and automation tools using Python."
-            ),
-            "skills": "Python, OOP, SQL, APIs, FastAPI, Django",
-            "next_steps": (
-                "Improve Python → Learn APIs → Learn FastAPI/Django "
-                "→ Build projects"
-            )
-        })
+        if score > 0:
+            recommendations.append({
+                "title": career["title"],
+                "description": career["description"],
+                
+"skills": career["skills"],
+"next_steps": career["next_steps"],
+"matching_skills": [
+    skill.strip()
+    for skill in (profile.get("skills") or "").split(",")
+    if skill.strip().lower() in career["keywords"]
+],
 
-    if (
-        "ai" in skills
-        or "ai" in interests
-        or "artificial intelligence" in interests
-        or "machine learning" in interests
-        or "ai engineer" in career_goal
-    ):
-        recommendations.append({
-            "title": "AI / Machine Learning Engineer",
-            "description": (
-                "Create intelligent systems that learn from data."
-            ),
-            "skills": (
-                "Python, NumPy, Pandas, Machine Learning, NLP, TensorFlow"
-            ),
-            "next_steps": (
-                "Learn Python → Data Processing → ML Algorithms "
-                "→ Build AI Projects"
-            )
-        })
+"missing_skills": [
+    skill.strip()
+    for skill in career["skills"].split(",")
+    if skill.strip().lower() not in (
+        profile.get("skills") or ""
+    ).lower()
+],
 
-    if (
-        "software" in education
-        or "software engineer" in career_goal
-        or "software development" in interests
-    ):
-        recommendations.append({
-            "title": "Software Engineer",
-            "description": (
-                "Design, develop, test, and maintain software applications."
-            ),
-            "skills": (
-                "Programming, OOP, DSA, Databases, Git, Software Design"
-            ),
-            "next_steps": (
-                "Strengthen programming → DSA → Build projects "
-                "→ Learn software architecture"
-            )
-        })
+"match_score": score
+
+            })
+
+    recommendations.sort(
+        key=lambda career: career["match_score"],
+        reverse=True
+    )
 
     if not recommendations:
         recommendations.append({
-            "title": "Software Developer",
+            "title": "Software Engineer",
             "description": (
-                "Develop software applications based on user requirements."
+                "Develop, test, and maintain software applications."
             ),
-            "skills": "Programming, Git, Databases, APIs, Problem Solving",
+            "skills": "Programming, OOP, DSA, Git, databases",
             "next_steps": (
-                "Choose a programming language → Build projects "
-                "→ Learn databases → Build a portfolio"
-            )
+                "Strengthen programming fundamentals and build projects."
+            ),
+            "match_score": 0
         })
 
     return {
-        "message": "Career recommendations generated successfully!",
+        "message": "Personalized career recommendations generated successfully!",
         "profile": profile,
         "recommended_careers": recommendations
     }
-
 
 # =========================
 # SKILLS GAP ANALYSIS
@@ -941,12 +1010,22 @@ def job_recommendations(user_id: int):
             }
         ]
 
+    # Convert saved profile skills into a normalized set
+    user_skill_set = {
+        skill.strip().lower()
+        for skill in (profile["skills"] or "").split(",")
+        if skill.strip()
+    }
+
+    # Calculate the skill match for each job
     for job in jobs:
         matched_skills = []
         missing_skills = []
 
         for skill in job["skills"]:
-            if skill.lower() in user_skills:
+            normalized_skill = skill.strip().lower()
+
+            if normalized_skill in user_skill_set:
                 matched_skills.append(skill)
             else:
                 missing_skills.append(skill)
@@ -956,8 +1035,10 @@ def job_recommendations(user_id: int):
         job["required_skills"] = ", ".join(job["skills"])
         job["matched_skills"] = matched_skills
         job["missing_skills"] = missing_skills
-        job["match_percentage"] = round(
-            len(matched_skills) / total_skills * 100
+        job["match_percentage"] = (
+            round(len(matched_skills) / total_skills * 100)
+            if total_skills > 0
+            else 0
         )
 
         del job["skills"]
@@ -1057,6 +1138,7 @@ def dashboard_summary(user_id: int):
 
 @app.get("/career-assistant/{user_id}")
 def career_assistant(user_id: int, question: str):
+    # 1. Load the student's profile and roadmap progress.
     connection = get_connection()
     cursor = connection.cursor(dictionary=True)
 
@@ -1088,16 +1170,27 @@ def career_assistant(user_id: int, question: str):
 
     if not profile:
         return {
-            "message": "Please create your career profile first."
+            "message": "Please create your career profile first.",
+            "answer": "Please create your career profile first."
         }
 
-    career_goal = profile["career_goal"] or "Software Developer"
-    skills = profile["skills"] or "Not added yet"
-    education = profile["education"] or "Not added yet"
-    interests = profile["interests"] or "Not added yet"
+    career_goal = profile.get("career_goal") or "Software Developer"
+    skills = profile.get("skills") or ""
+    education = profile.get("education") or "Not added yet"
+    interests = profile.get("interests") or "Not added yet"
 
-    # Read the question and detect the career mentioned by the user.
     question_lower = question.lower().strip()
+
+    # 2. Identify the student's existing skills.
+    existing_skills = [
+        item.strip()
+        for item in skills.replace(";", ",").split(",")
+        if item.strip()
+    ]
+
+    normalized_skills = {item.lower() for item in existing_skills}
+
+    # 3. Identify the career the student is asking about.
     detected_career = career_goal
 
     if "ai engineer" in question_lower or "artificial intelligence" in question_lower:
@@ -1108,124 +1201,172 @@ def career_assistant(user_id: int, question: str):
         detected_career = "Python Developer"
     elif "data scientist" in question_lower or "data science" in question_lower:
         detected_career = "Data Scientist"
-    elif "devops" in question_lower or "devop" in question_lower:
+    elif "devops" in question_lower:
         detected_career = "DevOps Engineer"
 
+    roadmap_summary = "\n".join(
+        f"Step {item['step']}: {item['status']}"
+        for item in roadmap_progress
+    ) or "No roadmap progress recorded yet."
+
+    # 4. Prepare personalized instructions for Gemini.
     ai_instructions = f"""
-You are an intelligent AI Career Assistant for university students.
+You are a practical, personalized AI Career Assistant for university students.
 
-Give practical, accurate, beginner-friendly answers.
-Answer the user's actual question.
-Personalize advice using the profile and roadmap when relevant.
-Use numbered steps when useful.
-Do not invent qualifications or experience.
+Answer the student's actual question directly using simple English.
+Give specific, actionable advice instead of generic motivational advice.
 
-USER PROFILE:
-Saved career goal: {career_goal}
-Career mentioned in the question, if detected: {detected_career}
+STUDENT PROFILE
 Education: {education}
-Skills: {skills}
+Saved career goal: {career_goal}
+Career relevant to the question: {detected_career}
+Existing skills: {", ".join(existing_skills) if existing_skills else "Not provided"}
 Interests: {interests}
 
-SAVED ROADMAP PROGRESS:
-{roadmap_progress}
+ROADMAP PROGRESS
+{roadmap_summary}
+
+PERSONALIZATION RULES
+1. Respect the student's existing skills. Suggest improvements rather than
+   teaching every existing skill from scratch.
+2. Distinguish existing skills from skills to learn next.
+3. Prioritize skills useful for the stated career.
+4. Include practical exercises and projects where relevant.
+5. Never invent qualifications or work experience.
+6. Do not claim to have checked live job listings.
+7. For learning-plan questions, give an ordered plan and a project idea.
+8. For specific questions, answer the actual question.
+9. Consider the student's education and roadmap progress when relevant.
+10. Avoid repeating generic advice in every response.
 """
 
+    # 5. Generate an answer using Gemini.
     try:
-        response = client.responses.create(
-            model="gpt-4.1-mini",
-            instructions=ai_instructions,
-            input=question
+        if gemini_client is None:
+            raise RuntimeError(
+                "GEMINI_API_KEY is missing. Check your backend .env file."
+            )
+
+        response = gemini_client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=(
+                f"{ai_instructions}\n\n"
+                f"STUDENT'S QUESTION:\n{question}"
+            )
         )
 
-        answer = response.output_text
+        answer = (response.text or "").strip()
 
         if not answer:
-            answer = "Sorry, the AI did not return an answer. Please try again."
+            answer = (
+                "Gemini returned an empty response. "
+                "Please try asking your question again."
+            )
 
     except Exception as error:
-        print("OpenAI Career Assistant error:", error)
+        print("Gemini Career Assistant error:", repr(error))
 
-        # Use helpful fallback answers when the AI API is unavailable.
-        if "interview" in question_lower:
-            answer = (
-                f"For your {detected_career} interview, prepare a short "
-                "introduction, revise programming fundamentals, practise "
-                "technical questions, and explain your projects."
-            )
+        # 6. Provide a fallback answer if Gemini is unavailable.
+        if (
+            "skill" in question_lower
+            or "learn" in question_lower
+            or "next" in question_lower
+        ):
+            if "python" in detected_career.lower():
+                next_skills = [
+                    (
+                        "Python fundamentals",
+                        "Practise functions, classes, exceptions, and file handling."
+                        if "python" in normalized_skills
+                        else "Learn variables, functions, collections, and problem solving."
+                    ),
+                    (
+                        "Git and GitHub",
+                        "Practise commits, branches, and uploading a project."
+                    ),
+                    (
+                        "SQL and databases",
+                        "Create tables and practise SELECT, INSERT, UPDATE, and JOIN."
+                    ),
+                    (
+                        "APIs and FastAPI",
+                        "Build API endpoints and validate request data."
+                    ),
+                    (
+                        "Testing",
+                        "Write tests for Python functions and API endpoints."
+                    )
+                ]
 
-        elif "roadmap" in question_lower or "next step" in question_lower:
-            in_progress = [
-                item for item in roadmap_progress
-                if item["status"] == "In Progress"
-            ]
-            completed = [
-                item for item in roadmap_progress
-                if item["status"] == "Completed"
-            ]
+                answer_lines = [
+                    f"Your next steps toward becoming a {detected_career}",
+                    "",
+                    "Based on your saved profile, follow this order:"
+                ]
 
-            if in_progress:
-                answer = (
-                    f"Your current roadmap step is Step "
-                    f"{in_progress[0]['step']}. Focus on completing it first."
-                )
+                for index, (topic, detail) in enumerate(
+                    next_skills, start=1
+                ):
+                    answer_lines.append(
+                        f"{index}. {topic}: {detail}"
+                    )
+
+                answer_lines.extend([
+                    "",
+                    "Practice project: Build a task manager using "
+                    "FastAPI and SQL, with endpoints to create, view, "
+                    "update, and delete tasks.",
+                    "",
+                    "Focus on building working projects rather than "
+                    "only watching tutorials."
+                ])
+
+                answer = "\n".join(answer_lines)
+
             else:
                 answer = (
-                    f"You have completed {len(completed)} roadmap steps. "
-                    f"Continue learning toward your {detected_career} goal."
+                    f"Your next steps toward {detected_career}\n\n"
+                    f"1. Review your existing skills: "
+                    f"{skills or 'Add your skills to your profile'}.\n"
+                    "2. Identify the core skills required for your career.\n"
+                    "3. Practise one topic at a time.\n"
+                    "4. Build a practical project related to your goal.\n"
+                    "5. Upload the project to GitHub and document it.\n\n"
+                    "Ask about a particular skill or project for more detail."
                 )
-
-        elif "skill" in question_lower:
-            answer = (
-                f"To improve your skills for {detected_career}, start with "
-                f"your current skills: {skills}. Strengthen programming "
-                "fundamentals, practise coding exercises, learn the tools "
-                "used in your chosen field, and build a practical project."
-            )
 
         elif "project" in question_lower:
             answer = (
-                f"For {detected_career}, build a practical project that "
-                "solves a real problem. Upload it to GitHub, write a README, "
-                "and explain the technologies you used."
+                f"For your {detected_career} goal, build a project "
+                "that solves a real problem. Start small, add a database "
+                "or API where relevant, test it, and document it on GitHub."
             )
 
-        elif (
-            "internship" in question_lower
-            or "job" in question_lower
-            or "apply" in question_lower
-        ):
+        elif "interview" in question_lower:
             answer = (
-                f"For a {detected_career} internship, prepare a focused CV, "
-                f"highlight your education ({education}) and skills ({skills}), "
-                "organize your GitHub projects, and practise interviews."
+                f"For a {detected_career} interview, practise explaining "
+                "your projects, revise programming fundamentals, and "
+                "prepare examples of how you solved problems."
             )
 
-        elif (
-            "learn" in question_lower
-            or "study" in question_lower
-            or "improve" in question_lower
-        ):
+        elif "internship" in question_lower or "job" in question_lower:
             answer = (
-                f"To progress toward {detected_career}, study one topic "
-                "at a time, practise regularly, build small projects, "
-                f"and review your mistakes. Your current skills are: {skills}."
-            )
-
-        elif "career" in question_lower or "goal" in question_lower:
-            answer = (
-                f"Your saved career goal is {career_goal}. "
-                f"You are asking about {detected_career}. Your education is "
-                f"{education}, your skills are {skills}, and your interests "
-                f"are {interests}. Build relevant skills and practical projects."
+                f"For a {detected_career} opportunity, prepare a focused "
+                "CV, include relevant projects, organize your GitHub "
+                "profile, and practise explaining your technical skills. "
+                "Check reputable job sites for current openings."
             )
 
         else:
             answer = (
-                f"I can help you plan your path toward {detected_career}. "
-                "Ask me about skills, projects, interviews, internships, "
-                "learning plans, or your roadmap."
+                f"Your saved career goal is {career_goal}. "
+                f"Your question is about {detected_career}. "
+                "The AI service is currently unavailable. "
+                "Please try again later or ask about skills, projects, "
+                "or internships."
             )
+
+    # 7. Save the question and answer in assistant history.
     history_connection = get_connection()
     history_cursor = history_connection.cursor()
 
@@ -1237,15 +1378,15 @@ SAVED ROADMAP PROGRESS:
             """,
             (user_id, question, answer)
         )
-
         history_connection.commit()
 
     finally:
         history_cursor.close()
         history_connection.close()
 
+    # 8. Return the answer to the frontend.
     return {
-        "message": "AI Career Assistant response generated successfully!",
+        "message": "Career Assistant response generated successfully!",
         "question": question,
         "answer": answer
     }
