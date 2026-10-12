@@ -1,57 +1,66 @@
+:root {
+  font-family: "Inter", "Segoe UI", sans-serif;
+  color: #202923;
+  background: #f7f8f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --background: #f7f8f6;
+  --surface: #ffffff;
+  --surface-muted: #f5f7f5;
+  --foreground: #202923;
+  --muted-foreground: #7a847d;
+  --placeholder: #9ba39d;
+  --border: #e8ebe8;
+  --border-strong: #d4dad5;
+  --input: #dfe4df;
+  --primary: #315f4b;
+  --primary-hover: #274e3d;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eef4ef;
+  --ring: #72927c;
+  --ring-soft: rgba(91, 132, 103, 0.16);
+  --success-soft: #edf6ef;
+  --success-foreground: #467253;
+  --warning-soft: #faf4e6;
+  --warning-foreground: #886b36;
+  --destructive: #a14c47;
+  --destructive-hover: #8c403c;
+  --destructive-foreground: #ffffff;
+  --radius: 8px;
+  --radius-lg: 11px;
+  --shadow-card: 0 1px 2px rgba(27, 39, 31, 0.025), 0 3px 12px rgba(27, 39, 31, 0.025);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
 body {
+  min-width: 320px;
+  min-height: 100vh;
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f4f7fb;
-  color: #1f2937;
 }
 
-header {
-  background: #2563eb;
-  color: white;
-  padding: 30px;
-  text-align: center;
-}
-
-header h1 {
-  margin: 0;
-  font-size: 36px;
-}
-
-header p {
-  font-size: 18px;
-}
-
-main {
-  max-width: 800px;
-  margin: 60px auto;
-  padding: 40px;
-  background: white;
-  text-align: center;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-}
-
-main h2 {
-  font-size: 30px;
-  margin-bottom: 20px;
-}
-
-main p {
-  font-size: 18px;
-  line-height: 1.6;
+button,
+input,
+textarea,
+select {
+  font: inherit;
 }
 
 button {
-  margin-top: 20px;
-  padding: 12px 25px;
-  font-size: 16px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-button:hover {
-  background: #1d4ed8;
+::selection {
+  color: #20362b;
+  background: #dce9df;
 }
