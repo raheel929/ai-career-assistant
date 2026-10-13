@@ -1,2 +1,4 @@
 backend/.env
 backend/__pycache__/
+
+ai_career_assistant_backup.sql
